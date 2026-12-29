@@ -1,0 +1,94 @@
+# syntax=docker/dockerfile:1
+
+# T3 Code headless server + the OpenCode and Pi coding agents, in one image.
+#
+# Build:  docker build -t t3code .
+#
+# The image bakes three things onto a Debian base:
+#   - the T3 Code server (`t3` CLI, self-contained binary from the official
+#     installer, pinned to a release)
+#   - OpenCode (`@opencode/cli` on npm, platform binary fetched by its
+#     postinstall)
+#   - Pi (`@earendil-works/pi-coding-agent` on npm)
+#
+# Agents are looked up by name on PATH, which is how T3 Code discovers them.
+
+ARG NODE_IMAGE=node:26-bookworm
+FROM ${NODE_IMAGE}
+
+ARG T3_VERSION=0.1.18
+ARG OPENCODE_VERSION=2.7.0
+ARG PI_VERSION=1.12.0
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=UTC
+
+# Base tooling plus the shell/CLI utilities the agents expect.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    wget \
+    git \
+    gosu \
+    tini \
+    tar \
+    xz-utils \
+    procps \
+    tzdata \
+    zsh \
+    tmux \
+    unzip \
+    ripgrep \
+    jq \
+    fzf \
+    fd-find \
+    build-essential \
+    cron \
+    && ln -sf "$(command -v fdfind)" /usr/local/bin/fd \
+    && rm -rf /var/lib/apt/lists/*
+
+# T3 Code server. The installer pins via T3CODE_VERSION and installs a launcher
+# at /usr/local/bin/t3 that execs the self-contained runtime under /opt/t3.
+RUN curl -fsSL https://t3.codes/install.sh \
+        | T3CODE_HOME=/opt/t3 T3CODE_INSTALL_BIN_DIR=/usr/local/bin \
+          T3CODE_VERSION="${T3_VERSION}" sh \
+    && /usr/local/bin/t3 --version
+
+# OpenCode. Its postinstall sets up the matching platform binary, so allow it
+# to run (npm 11 blocks install scripts unless allowed).
+RUN npm install -g --no-audit --no-fund --allow-scripts="@opencode/cli" \
+        "@opencode/cli@${OPENCODE_VERSION}" \
+    && opencode --version
+
+# Pi. No lifecycle scripts are required for a normal install.
+RUN npm install -g --ignore-scripts --no-audit --no-fund \
+        "@earendil-works/pi-coding-agent@${PI_VERSION}" \
+    && pi --version
+
+# Unprivileged user; remapped to PUID/PGID by the entrypoint at start.
+# node:26-bookworm already ships a `node` user/group at uid/gid 1000, so
+# reclaim those ids for `t3`.
+RUN userdel -r node 2>/dev/null || true \
+    && groupdel node 2>/dev/null || true \
+    && groupadd -g 1000 t3 \
+    && useradd -m -u 1000 -g 1000 -d /home/t3 -s /bin/bash t3
+
+# T3 Code state lives on the home volume; /workspace holds the projects.
+ENV T3CODE_HOME=/home/t3/.t3 \
+    T3CODE_HOST=0.0.0.0 \
+    T3CODE_PORT=3773 \
+    T3_WORKSPACE=/workspace
+
+RUN mkdir -p /workspace "${T3CODE_HOME}" \
+    && chown -R t3:t3 /workspace /home/t3
+
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+VOLUME ["/home/t3", "/workspace"]
+WORKDIR /workspace
+EXPOSE 3773
+
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/entrypoint.sh"]

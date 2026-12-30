@@ -83,6 +83,17 @@ Only two volumes are used. Everything the server and agents need is on
 `/workspace` holds your repositories. Sign in with `opencode auth login` and
 `pi`'s `/login` (or an API key env var).
 
+### Agent Skills
+
+The bundled Agent Skills live in `skills/` in this repo and are baked into the
+image at `/opt/agents/skills/` — a non-volume path, so they are present no
+matter how `/home/t3` is mounted (named volume or bind mount).
+
+At startup the entrypoint points Pi at this directory by merging it into Pi's
+`skills` setting in `~/.pi/agent/settings.json` (idempotent, so your other
+settings are preserved). Other Agent Skills implementations can consume the
+same directory directly.
+
 There is no `/var/lib/t3code/services` volume here — that was the `dizys`
 image's storage for its optional SSH/Tailscale/Cloudflare-Tunnel "services"
 feature, which this image does not implement.

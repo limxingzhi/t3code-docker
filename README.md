@@ -68,6 +68,29 @@ volumes:
   t3-home:
 ```
 
+## Browser (preview)
+
+T3 Code's preview browser bundles a `chrome-headless-shell` under
+`/home/t3/.t3/tools/`, and its system libraries and fonts are installed by the
+image's apt step (`fonts-liberation`, `libnspr4`, `libnss3`, GTK/ATK, GBM,
+ALSA, X11, etc.). Because apt's dpkg triggers regenerate `/etc/ld.so.cache`
+at build time, a fresh image has a correct library cache.
+
+- `libnssutil3.so` is provided by the `libnss3` package on bookworm, so it is
+  not listed separately.
+- The "missing libraries" warning can be a false negative: T3's check consults
+  the `ldconfig` cache, so on a host where the `.so` files landed without a
+  cache refresh (or where a stale cache is baked into a custom image) it may
+  report libraries that are actually present and linkable. The durable fix is
+  to install the packages at build time (done here), not to run `ldconfig` by
+  hand in a running container.
+- `t3 browser setup --base-dir /home/t3/.t3` additionally allows Chrome's
+  sandbox and installs fonts. It is intentionally *not* a build step because
+  `/home/t3` is a runtime volume, so anything it writes there (the browser
+  binary and the setuid sandbox helper) would be masked by a fresh mount. Run
+  it inside the container if you need the sandbox allow: `t3 browser setup
+  --base-dir /home/t3/.t3`.
+
 ## Storage
 
 Only two volumes are used. Everything the server and agents need is on

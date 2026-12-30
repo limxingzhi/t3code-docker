@@ -129,6 +129,12 @@ ENV T3CODE_HOME=/home/t3/.t3 \
 RUN mkdir -p /workspace "${T3CODE_HOME}" \
     && chown -R t3:t3 /workspace /home/t3
 
+# Agent Skills, baked at /opt/agents/skills — a non-volume path so they are
+# present regardless of how /home/t3 is mounted (named volume or bind mount).
+# The entrypoint points Pi at this directory via its `skills` setting at start.
+COPY skills/ /opt/agents/skills/
+RUN chown -R t3:t3 /opt/agents
+
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 

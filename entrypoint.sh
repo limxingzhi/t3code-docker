@@ -38,6 +38,18 @@ else
 fi
 
 mkdir -p "${T3_WORKSPACE}" "${T3_HOME}"
+
+# Point Pi at the bundled Agent Skills at /opt/agents/skills (a non-volume path
+# baked into the image, so it survives bind mounts). Merge it into Pi's
+# `skills` setting on the volume; idempotent and preserves other settings.
+PI_SETTINGS="/home/t3/.pi/agent/settings.json"
+mkdir -p "$(dirname "${PI_SETTINGS}")"
+[ -f "${PI_SETTINGS}" ] || echo '{}' > "${PI_SETTINGS}"
+jq --arg s "/opt/agents/skills" \
+   '.skills = ([$s] + ((.skills // []) | map(select(. != $s))))' \
+   "${PI_SETTINGS}" > "${PI_SETTINGS}.tmp" \
+   && mv "${PI_SETTINGS}.tmp" "${PI_SETTINGS}"
+
 chown -R "${PUID}:${PGID}" /home/t3 "${T3_WORKSPACE}" 2>/dev/null || true
 
 export HOME=/home/t3

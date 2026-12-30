@@ -19,6 +19,8 @@ FROM ${NODE_IMAGE}
 ARG T3_VERSION=0.1.18
 ARG OPENCODE_VERSION=2.7.0
 ARG PI_VERSION=1.12.0
+ARG BUN_VERSION=1.5.0
+ARG LAZYGIT_VERSION=0.69.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -66,6 +68,24 @@ RUN npm install -g --no-audit --no-fund --allow-scripts="@opencode/cli" \
 RUN npm install -g --ignore-scripts --no-audit --no-fund \
         "@earendil-works/pi-coding-agent@${PI_VERSION}" \
     && pi --version
+
+# Bun. The official installer drops a self-contained binary into BUN_INSTALL;
+# symlink it onto PATH so agents and scripts can find `bun`.
+ENV BUN_INSTALL=/opt/bun
+RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" \
+    && ln -s "${BUN_INSTALL}/bin/bun" /usr/local/bin/bun \
+    && bun --version
+
+# Lazygit. Fetch the matching platform binary from GitHub releases.
+RUN set -eux; \
+    case "$(uname -m)" in \
+      x86_64) arch=x86_64 ;; \
+      aarch64|arm64) arch=arm64 ;; \
+      *) echo "unsupported arch" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/jesseduffield/lazygit/releases/download/v${LAZYGIT_VERSION}/lazygit_${LAZYGIT_VERSION}_Linux_${arch}.tar.gz" \
+      | tar -xz -C /usr/local/bin lazygit \
+    && lazygit --version
 
 # Unprivileged user; remapped to PUID/PGID by the entrypoint at start.
 # node:26-bookworm already ships a `node` user/group at uid/gid 1000, so

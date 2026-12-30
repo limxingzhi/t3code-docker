@@ -10,6 +10,8 @@ single Debian-based image.
 | T3 Code server | `t3.codes/install.sh` (self-contained `t3` binary) | `T3_VERSION` (0.1.18) |
 | OpenCode | `npm:@opencode/cli` | `OPENCODE_VERSION` (2.7.0) |
 | Pi | `npm:@earendil-works/pi-coding-agent` | `PI_VERSION` (1.12.0) |
+| Bun | `bun.sh/install` (self-contained `bun` binary) | `BUN_VERSION` (1.5.0) |
+| Lazygit | `github.com/jesseduffield/lazygit` (platform binary) | `LAZYGIT_VERSION` (0.69.0) |
 
 T3 Code discovers agents by name on `PATH`, so `opencode` and `pi` are
 installed globally and are picked up automatically.
@@ -23,7 +25,8 @@ docker build -t t3code .
 Override a version at build time:
 
 ```bash
-docker build --build-arg T3_VERSION=0.1.18 -t t3code .
+docker build --build-arg T3_VERSION=0.1.18 --build-arg BUN_VERSION=1.5.0 \
+  --build-arg LAZYGIT_VERSION=0.69.0 -t t3code .
 ```
 
 ## Run

@@ -151,6 +151,11 @@ RUN mkdir -p /workspace "${T3CODE_HOME}" \
 # present regardless of how /home/t3 is mounted (named volume or bind mount).
 # The entrypoint points Pi at this directory via its `skills` setting at start.
 COPY skills/ /opt/agents/skills/
+
+# Shared agent instructions (AGENTS.md) and MCP server config (mcp.json), baked
+# alongside the skills at /opt/agents so they survive a bind-mounted /home/t3.
+# The entrypoint symlinks these into Pi's and Claude Code's home dirs at start.
+COPY AGENTS.md mcp.json /opt/agents/
 RUN chown -R t3:t3 /opt/agents
 
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh

@@ -1,6 +1,6 @@
 ---
 name: upgrade-packages
-description: Upgrade the tool versions pinned in this repo's Dockerfile to the newest stable releases, check release notes for breaking changes, and commit the result.
+description: Upgrade the tool versions pinned in this repo's Dockerfile to the newest stable releases, check release notes for breaking changes, commit the result, and open a pull request.
 user-invocable: true
 ---
 
@@ -9,9 +9,10 @@ user-invocable: true
 Use this skill when asked to update, bump, or upgrade the versions baked into
 this image.
 
-Run this skill in a git worktree branched from `main`. When the changes are
-committed, stop there: do not push and do not open a pull request. A push to
-`main` or `dev` builds and publishes the image.
+Run this skill in a git worktree branched from `origin/main`. If you are already
+in one, work there. When the changes are committed, push the branch and open a
+pull request into `main`. Never push to `main` or `dev` directly: that builds
+and publishes the image.
 
 Only edit files in this repo. This container usually runs the live T3 Code
 server from this same image, so never install or update the tools themselves
@@ -121,14 +122,24 @@ points of interest:
 - none
 ```
 
-## 5. Report
+## 5. Open a pull request
 
-Stop after the commit. Leave it on the local worktree branch; the user decides
-when to merge it.
+If you made no commit, skip this step: push nothing and open no pull request.
+
+- Work on a dedicated branch. If HEAD is detached, or on `main` or `dev`, create
+  `upgrade-packages-<YYYY-MM-DD>` first.
+- Push only that branch to `origin` over SSH. Never push to `main` or `dev`.
+- Open a pull request into `main` with the T3 Code `pull_request_create` tool.
+  Use the commit subject as the title and the commit body as the description.
+- Do not merge it. The user reviews and merges.
+- If the push or the pull request fails, leave the commit on the branch and
+  report the error.
+
+## 6. Report
 
 In the final response, give:
 
-- The branch name, the commit, and each version change.
+- The pull request link, the branch name, and each version change.
 - Any pin you left alone, and why.
 - **User must do manually**: every step that still needs the user, for example
   signing in to an agent again, changing config on the `/home/t3` volume, or

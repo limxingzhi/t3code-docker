@@ -19,6 +19,7 @@ FROM ${NODE_IMAGE}
 ARG T3_VERSION=0.1.18
 ARG OPENCODE_VERSION=2.7.0
 ARG PI_VERSION=1.12.0
+ARG CLAUDE_VERSION=2.1.358
 ARG BUN_VERSION=1.5.0
 ARG LAZYGIT_VERSION=0.69.0
 
@@ -104,6 +105,12 @@ RUN npm install -g --no-audit --no-fund --allow-scripts="@opencode/cli" \
 RUN npm install -g --ignore-scripts --no-audit --no-fund \
         "@earendil-works/pi-coding-agent@${PI_VERSION}" \
     && pi --version
+
+# Claude Code. Its postinstall fetches the matching platform binary, so allow
+# it to run (npm 11 blocks install scripts unless allowed).
+RUN npm install -g --no-audit --no-fund --allow-scripts="@anthropic-ai/claude-code" \
+        "@anthropic-ai/claude-code@${CLAUDE_VERSION}" \
+    && claude --version
 
 # Bun. The official installer drops a self-contained binary into BUN_INSTALL;
 # symlink it onto PATH so agents and scripts can find `bun`.

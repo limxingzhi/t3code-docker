@@ -1,7 +1,7 @@
 # t3code-docker
 
-T3 Code headless server plus the OpenCode and Pi coding agents, baked into a
-single Debian-based image.
+T3 Code headless server plus the OpenCode, Pi, and Claude Code coding agents,
+baked into a single Debian-based image.
 
 ## What's inside
 
@@ -10,11 +10,12 @@ single Debian-based image.
 | T3 Code server | `t3.codes/install.sh` (self-contained `t3` binary) | `T3_VERSION` (0.1.18) |
 | OpenCode | `npm:@opencode/cli` | `OPENCODE_VERSION` (2.7.0) |
 | Pi | `npm:@earendil-works/pi-coding-agent` | `PI_VERSION` (1.12.0) |
+| Claude Code | `npm:@anthropic-ai/claude-code` | `CLAUDE_VERSION` (2.1.358) |
 | Bun | `bun.sh/install` (self-contained `bun` binary) | `BUN_VERSION` (1.5.0) |
 | Lazygit | `github.com/jesseduffield/lazygit` (platform binary) | `LAZYGIT_VERSION` (0.69.0) |
 
-T3 Code discovers agents by name on `PATH`, so `opencode` and `pi` are
-installed globally and are picked up automatically.
+T3 Code discovers agents by name on `PATH`, so `opencode`, `pi`, and `claude`
+are installed globally and are picked up automatically.
 
 ## Build
 
@@ -37,12 +38,16 @@ docker run -d --name t3code --restart unless-stopped \
   -v t3-home:/home/t3 \
   -v "$PWD/workspace:/workspace" \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
+  -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
+  -e ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
   --shm-size 1g --stop-timeout 45 \
   t3code
 ```
 
 `PUID`/`PGID` should match the owner of the mounted `workspace`. The server
-listens on `T3CODE_PORT` (default `3773`).
+listens on `T3CODE_PORT` (default `3773`). The two `*_API_KEY` variables are
+optional; pass them to authenticate the agents with keys instead of signing in
+(see [Authentication](#authentication)).
 
 ### Compose
 
@@ -61,6 +66,8 @@ services:
       PUID: 1000
       PGID: 1000
       TZ: Asia/Singapore
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
     shm_size: 1gb
     stop_grace_period: 45s
 
@@ -103,8 +110,22 @@ Only two volumes are used. Everything the server and agents need is on
 | `/home/t3/.local/share/opencode` | OpenCode auth/session data |
 | `/home/t3/.pi/agent/auth.json` | Pi credentials (API keys or `/login` subscription) |
 
-`/workspace` holds your repositories. Sign in with `opencode auth login` and
-`pi`'s `/login` (or an API key env var).
+`/workspace` holds your repositories.
+
+### Authentication
+
+Each agent authenticates by signing in interactively or by passing an API key
+as an environment variable:
+
+| Agent | Env var (key) | Interactive sign-in |
+| --- | --- | --- |
+| Pi | `DEEPSEEK_API_KEY` (or the provider's own var) | `pi`'s `/login` |
+| Claude Code | `ANTHROPIC_API_KEY` | `claude auth login` (subscription OAuth) |
+| OpenCode | provider vars via its login | `opencode auth login` |
+
+Keys are read from the environment only when no credential is stored for that
+provider. To switch Pi to an env-var key, clear the stored one first:
+`pi auth logout <provider>`.
 
 ### Agent Skills
 
@@ -114,8 +135,9 @@ matter how `/home/t3` is mounted (named volume or bind mount).
 
 At startup the entrypoint points Pi at this directory by merging it into Pi's
 `skills` setting in `~/.pi/agent/settings.json` (idempotent, so your other
-settings are preserved). Other Agent Skills implementations can consume the
-same directory directly.
+settings are preserved), and symlinks `~/.claude/skills` to the same directory
+so Claude Code consumes the identical skills. To change skills, edit `skills/`
+in this repo and rebuild the image.
 
 There is no `/var/lib/t3code/services` volume here — that was the `dizys`
 image's storage for its optional SSH/Tailscale/Cloudflare-Tunnel "services"

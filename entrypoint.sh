@@ -39,6 +39,12 @@ fi
 
 mkdir -p "${T3_WORKSPACE}" "${T3_HOME}"
 
+# Point Claude Code at the bundled Agent Skills so it shares Pi's skills dir.
+# /home/t3 is a runtime volume, so this must be created here (at start), not at
+# build time. Idempotent; replaces any existing symlink.
+mkdir -p /home/t3/.claude
+ln -sfn /opt/agents/skills /home/t3/.claude/skills
+
 # Point Pi at the bundled Agent Skills at /opt/agents/skills (a non-volume path
 # baked into the image, so it survives bind mounts). Merge it into Pi's
 # `skills` setting on the volume; idempotent and preserves other settings.

@@ -1,7 +1,7 @@
 # t3code-docker
 
-T3 Code headless server plus the OpenCode and Pi coding agents, baked into a
-single Debian-based image.
+T3 Code headless server plus the OpenCode, Pi, and Claude Code coding agents,
+baked into a single Debian-based image.
 
 ## What's inside
 
@@ -10,11 +10,12 @@ single Debian-based image.
 | T3 Code server | `t3.codes/install.sh` (self-contained `t3` binary) | `T3_VERSION` (0.1.18) |
 | OpenCode | `npm:@opencode/cli` | `OPENCODE_VERSION` (2.7.0) |
 | Pi | `npm:@earendil-works/pi-coding-agent` | `PI_VERSION` (1.12.0) |
+| Claude Code | `npm:@anthropic-ai/claude-code` | `CLAUDE_VERSION` (2.1.358) |
 | Bun | `bun.sh/install` (self-contained `bun` binary) | `BUN_VERSION` (1.5.0) |
 | Lazygit | `github.com/jesseduffield/lazygit` (platform binary) | `LAZYGIT_VERSION` (0.69.0) |
 
-T3 Code discovers agents by name on `PATH`, so `opencode` and `pi` are
-installed globally and are picked up automatically.
+T3 Code discovers agents by name on `PATH`, so `opencode`, `pi`, and `claude`
+are installed globally and are picked up automatically.
 
 ## Build
 
@@ -114,8 +115,9 @@ matter how `/home/t3` is mounted (named volume or bind mount).
 
 At startup the entrypoint points Pi at this directory by merging it into Pi's
 `skills` setting in `~/.pi/agent/settings.json` (idempotent, so your other
-settings are preserved). Other Agent Skills implementations can consume the
-same directory directly.
+settings are preserved), and symlinks `~/.claude/skills` to the same directory
+so Claude Code consumes the identical skills. To change skills, edit `skills/`
+in this repo and rebuild the image.
 
 There is no `/var/lib/t3code/services` volume here — that was the `dizys`
 image's storage for its optional SSH/Tailscale/Cloudflare-Tunnel "services"

@@ -39,15 +39,15 @@ docker run -d --name t3code --restart unless-stopped \
   -v "$PWD/workspace:/workspace" \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
-  -e ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
   --shm-size 1g --stop-timeout 45 \
   t3code
 ```
 
 `PUID`/`PGID` should match the owner of the mounted `workspace`. The server
-listens on `T3CODE_PORT` (default `3773`). The two `*_API_KEY` variables are
-optional; pass them to authenticate the agents with keys instead of signing in
-(see [Authentication](#authentication)).
+listens on `T3CODE_PORT` (default `3773`). `DEEPSEEK_API_KEY` is optional; pass
+it to authenticate Pi with a key instead of signing in. Claude Code is
+authenticated by signing in with a subscription instead (see
+[Authentication](#authentication)).
 
 ### Compose
 
@@ -67,7 +67,6 @@ services:
       PGID: 1000
       TZ: Asia/Singapore
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
     shm_size: 1gb
     stop_grace_period: 45s
 
@@ -120,12 +119,22 @@ as an environment variable:
 | Agent | Env var (key) | Interactive sign-in |
 | --- | --- | --- |
 | Pi | `DEEPSEEK_API_KEY` (or the provider's own var) | `pi`'s `/login` |
-| Claude Code | `ANTHROPIC_API_KEY` | `claude auth login` (subscription OAuth) |
+| Claude Code | none — never set `ANTHROPIC_API_KEY` | `claude auth login` (Claude Pro/Max subscription OAuth) |
 | OpenCode | provider vars via its login | `opencode auth login` |
 
-Keys are read from the environment only when no credential is stored for that
-provider. To switch Pi to an env-var key, clear the stored one first:
+For Pi, a key is read from the environment only when no credential is stored
+for that provider. To switch Pi to an env-var key, clear the stored one first:
 `pi auth logout <provider>`.
+
+**Claude Code is meant to run on a Claude Pro/Max subscription, never on API
+pay-as-you-go.** For Claude Code the env-key rule is reversed: if
+`ANTHROPIC_API_KEY` is set it overrides the stored subscription login and
+bills API usage to the Console account that owns the key (in non-interactive
+mode, `-p`, the key is always used). This image therefore does not set
+`ANTHROPIC_API_KEY` and it must never be added to the container environment.
+Sign in once with `claude auth login` using your Claude Pro/Max account; the
+login is stored on the `t3-home` volume and survives container rebuilds and
+image upgrades.
 
 ### Agent Skills
 

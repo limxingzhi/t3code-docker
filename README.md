@@ -139,6 +139,25 @@ settings are preserved), and symlinks `~/.claude/skills` to the same directory
 so Claude Code consumes the identical skills. To change skills, edit `skills/`
 in this repo and rebuild the image.
 
+### Agent instructions and MCP config
+
+Shared agent instructions and MCP server configuration also live in this repo,
+single-sourced and baked into the image the same way as the skills:
+
+| Repo file | Baked to | Symlinked to at startup |
+| --- | --- | --- |
+| `AGENTS.md` | `/opt/agents/AGENTS.md` | `~/.pi/agent/AGENTS.md`, `~/.claude/CLAUDE.md` |
+| `mcp.json` | `/opt/agents/mcp.json` | `~/.pi/agent/mcp.json` |
+
+`AGENTS.md` is the single source of truth for agent instructions; `CLAUDE.md`
+in this repo is a symlink to it so Claude Code reads the same content. Edit
+`AGENTS.md` here and rebuild to change instructions for both Pi and Claude Code.
+
+`mcp.json` uses the standard `mcpServers` format that Pi and Claude Code share.
+Pi reads it directly via the symlink. Claude Code has no standalone user-scope
+MCP file, so add servers to Claude Code either per-project with a `.mcp.json`
+in the repository, or via `claude mcp add --scope user`.
+
 There is no `/var/lib/t3code/services` volume here — that was the `dizys`
 image's storage for its optional SSH/Tailscale/Cloudflare-Tunnel "services"
 feature, which this image does not implement.

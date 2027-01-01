@@ -56,6 +56,13 @@ jq --arg s "/opt/agents/skills" \
    "${PI_SETTINGS}" > "${PI_SETTINGS}.tmp" \
    && mv "${PI_SETTINGS}.tmp" "${PI_SETTINGS}"
 
+# Share the bundled AGENTS.md (agent instructions) and mcp.json (MCP servers)
+# across Pi and Claude Code. /home/t3 is a runtime volume, so these are created
+# here at start, not at build time. Idempotent; replaces existing symlinks.
+ln -sfn /opt/agents/AGENTS.md /home/t3/.pi/agent/AGENTS.md
+ln -sfn /opt/agents/AGENTS.md /home/t3/.claude/CLAUDE.md
+ln -sfn /opt/agents/mcp.json /home/t3/.pi/agent/mcp.json
+
 chown -R "${PUID}:${PGID}" /home/t3 "${T3_WORKSPACE}" 2>/dev/null || true
 
 export HOME=/home/t3

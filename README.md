@@ -1,6 +1,6 @@
 # t3code-docker
 
-T3 Code headless server plus the OpenCode, Pi, and Claude Code coding agents,
+T3 Code headless server plus the Pi and Claude Code coding agents,
 baked into a single Debian-based image.
 
 ## What's inside
@@ -8,14 +8,13 @@ baked into a single Debian-based image.
 | Component | Source | Version |
 | --- | --- | --- |
 | T3 Code server | `t3.codes/install.sh` (self-contained `t3` binary) | `T3_VERSION` (0.1.18) |
-| OpenCode | `npm:@opencode/cli` | `OPENCODE_VERSION` (2.7.0) |
 | Pi | `npm:@earendil-works/pi-coding-agent` | `PI_VERSION` (1.12.0) |
 | Claude Code | `npm:@anthropic-ai/claude-code` | `CLAUDE_VERSION` (2.1.358) |
 | Bun | `bun.sh/install` (self-contained `bun` binary) | `BUN_VERSION` (1.5.0) |
 | Lazygit | `github.com/jesseduffield/lazygit` (platform binary) | `LAZYGIT_VERSION` (0.69.0) |
 
-T3 Code discovers agents by name on `PATH`, so `opencode`, `pi`, and `claude`
-are installed globally and are picked up automatically.
+T3 Code discovers agents by name on `PATH`, so `pi` and `claude` are
+installed globally and are picked up automatically.
 
 ## Build
 
@@ -29,6 +28,18 @@ Override a version at build time:
 docker build --build-arg T3_VERSION=0.1.18 --build-arg BUN_VERSION=1.5.0 \
   --build-arg LAZYGIT_VERSION=0.69.0 -t t3code .
 ```
+
+Each tool is fetched in its own build stage, so bumping one version rebuilds
+only that tool's layer.
+
+The image is amd64 only.
+
+### CI
+
+`.github/workflows/publish.yml` builds on every push to `main` or `dev`. Layers
+are cached in GHCR under the `buildcache` tag. Cached apt layers are reused
+until the base image or the apt list changes; to pick up Debian updates sooner,
+run the workflow manually with **no-cache** ticked.
 
 ## Run
 
@@ -134,8 +145,6 @@ Only two volumes are used. Everything the server and agents need is on
 | Path (on the `t3-home` volume) | What |
 | --- | --- |
 | `/home/t3/.t3` | T3 Code state — projects, threads, settings, paired devices (`T3CODE_HOME`) |
-| `/home/t3/.config/opencode` | OpenCode config + sign-in |
-| `/home/t3/.local/share/opencode` | OpenCode auth/session data |
 | `/home/t3/.pi/agent/auth.json` | Pi credentials (API keys or `/login` subscription) |
 
 `/workspace` holds your repositories.
@@ -149,7 +158,6 @@ as an environment variable:
 | --- | --- | --- |
 | Pi | `DEEPSEEK_API_KEY` (or the provider's own var) | `pi`'s `/login` |
 | Claude Code | none — never set `ANTHROPIC_API_KEY` | `claude auth login` (Claude Pro/Max subscription OAuth) |
-| OpenCode | provider vars via its login | `opencode auth login` |
 
 For Pi, a key is read from the environment only when no credential is stored
 for that provider. To switch Pi to an env-var key, clear the stored one first:

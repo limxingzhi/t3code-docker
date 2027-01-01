@@ -6,6 +6,16 @@ on:
       - main
       - dev
   workflow_dispatch:
+    inputs:
+      no-cache:
+        description: Rebuild every layer (picks up Debian package updates)
+        type: boolean
+        default: false
+
+# A newer push to the same branch supersedes a build still in progress.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-push:
@@ -18,9 +28,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -37,19 +44,23 @@ jobs:
         run: |
           REPO=ghcr.io/$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')
           DATE=$(date +'%Y.%m.%d')
-          BRANCH=${{ github.ref_name }}
+          # Tags cannot contain "/", which branch names can.
+          BRANCH="${GITHUB_REF_NAME//\//-}"
           if [ "$BRANCH" = "main" ]; then
             TAGS="${REPO}:latest,${REPO}:${DATE}"
           else
             TAGS="${REPO}:${BRANCH},${REPO}:${BRANCH}-${DATE}"
           fi
           echo "tags=$TAGS" >> $GITHUB_OUTPUT
+          echo "cache=${REPO}:buildcache" >> $GITHUB_OUTPUT
 
       - name: Build and push image
         uses: docker/build-push-action@v7
         with:
           context: .
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
           tags: ${{ steps.tags.outputs.tags }}
-          no-cache: true
+          no-cache: ${{ inputs.no-cache || false }}
+          cache-from: type=registry,ref=${{ steps.tags.outputs.cache }}
+          cache-to: type=registry,ref=${{ steps.tags.outputs.cache }},mode=max

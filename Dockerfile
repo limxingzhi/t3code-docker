@@ -49,6 +49,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fd-find \
     build-essential \
     cron \
+    vim \
     && ln -sf "$(command -v fdfind)" /usr/local/bin/fd \
     && rm -rf /var/lib/apt/lists/*
 

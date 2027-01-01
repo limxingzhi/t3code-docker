@@ -208,6 +208,16 @@ There is no `/var/lib/t3code/services` volume here — that was the `dizys`
 image's storage for its optional SSH/Tailscale/Cloudflare-Tunnel "services"
 feature, which this image does not implement.
 
+## Upgrading versions
+
+The pinned versions are upgraded via the `upgrade-packages` skill in
+`.agents/skills/`. Unlike `skills/`, that directory is only for working on this
+repo and is not baked into the image. To check for new releases:
+
+```bash
+node .agents/skills/upgrade-packages/scripts/fetch_versions.js
+```
+
 ## Notes
 
 - No Tailscale is installed. Publish the server with your own tunnel/proxy or

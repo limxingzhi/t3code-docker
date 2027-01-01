@@ -43,11 +43,18 @@ docker run -d --name t3code --restart unless-stopped \
   t3code
 ```
 
-`PUID`/`PGID` should match the owner of the mounted `workspace`. The server
-listens on `T3CODE_PORT` (default `3773`). `DEEPSEEK_API_KEY` is optional; pass
-it to authenticate Pi with a key instead of signing in. Claude Code is
-authenticated by signing in with a subscription instead (see
-[Authentication](#authentication)).
+`PUID`/`PGID` should match the owner of the mounted `workspace`, and **must
+be non-zero**. The server listens on `T3CODE_PORT` (default `3773`).
+`DEEPSEEK_API_KEY` is optional; pass it to authenticate Pi with a key instead
+of signing in. Claude Code is authenticated by signing in with a subscription
+instead (see [Authentication](#authentication)).
+
+> **Run as a non-root user (required).** Claude Code refuses
+> `--dangerously-skip-permissions` (which T3 Code passes when it runs Claude
+> Code headless) whenever the process uid is `0`. The entrypoint therefore
+> refuses to start if `PUID` or `PGID` is `0` — never set either to `0`.
+> `id -u` returns `0` when you run as root, so don't pass it directly in that
+> case.
 
 ### Compose
 
@@ -62,6 +69,9 @@ services:
     volumes:
       - t3-home:/home/t3
       - ./workspace:/workspace
+      # SSH key + git identity live under the container user's home, not /root.
+      - ~/.ssh:/home/t3/.ssh:ro
+      - ~/.gitconfig:/home/t3/.gitconfig:ro
     environment:
       PUID: 1000
       PGID: 1000
@@ -72,6 +82,25 @@ services:
 
 volumes:
   t3-home:
+```
+
+### Non-root user (required)
+
+The T3 server — and every agent it spawns, including Claude Code — runs as the
+`t3` user inside the image. Claude Code refuses `--dangerously-skip-permissions`
+when the process uid is `0`, so the entrypoint exits with an error if `PUID` or
+`PGID` is `0`.
+
+- Use a **non-zero** `PUID`/`PGID` (e.g. `1000`).
+- Mount `~/.ssh` and `~/.gitconfig` under `/home/t3` (the container user's
+  home), not `/root`.
+- Own the mounted directories by that same uid/gid, or let the entrypoint
+  `chown` them at startup (it runs once as root). A read-only `~/.ssh` mount is
+  not `chown`ed, so pre-`chown` the files so the container user can read the key:
+
+```bash
+chown -R 1000:1000 ~/.ssh
+chown 1000:1000 ~/.gitconfig
 ```
 
 ## Browser (preview)

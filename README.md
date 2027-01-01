@@ -38,12 +38,16 @@ docker run -d --name t3code --restart unless-stopped \
   -v t3-home:/home/t3 \
   -v "$PWD/workspace:/workspace" \
   -e PUID="$(id -u)" -e PGID="$(id -g)" \
+  -e DEEPSEEK_API_KEY="$DEEPSEEK_API_KEY" \
+  -e ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
   --shm-size 1g --stop-timeout 45 \
   t3code
 ```
 
 `PUID`/`PGID` should match the owner of the mounted `workspace`. The server
-listens on `T3CODE_PORT` (default `3773`).
+listens on `T3CODE_PORT` (default `3773`). The two `*_API_KEY` variables are
+optional; pass them to authenticate the agents with keys instead of signing in
+(see [Authentication](#authentication)).
 
 ### Compose
 
@@ -62,6 +66,8 @@ services:
       PUID: 1000
       PGID: 1000
       TZ: Asia/Singapore
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
     shm_size: 1gb
     stop_grace_period: 45s
 
@@ -104,8 +110,22 @@ Only two volumes are used. Everything the server and agents need is on
 | `/home/t3/.local/share/opencode` | OpenCode auth/session data |
 | `/home/t3/.pi/agent/auth.json` | Pi credentials (API keys or `/login` subscription) |
 
-`/workspace` holds your repositories. Sign in with `opencode auth login` and
-`pi`'s `/login` (or an API key env var).
+`/workspace` holds your repositories.
+
+### Authentication
+
+Each agent authenticates by signing in interactively or by passing an API key
+as an environment variable:
+
+| Agent | Env var (key) | Interactive sign-in |
+| --- | --- | --- |
+| Pi | `DEEPSEEK_API_KEY` (or the provider's own var) | `pi`'s `/login` |
+| Claude Code | `ANTHROPIC_API_KEY` | `claude auth login` (subscription OAuth) |
+| OpenCode | provider vars via its login | `opencode auth login` |
+
+Keys are read from the environment only when no credential is stored for that
+provider. To switch Pi to an env-var key, clear the stored one first:
+`pi auth logout <provider>`.
 
 ### Agent Skills
 

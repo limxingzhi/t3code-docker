@@ -91,10 +91,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # T3 Code server. The installer pins via T3CODE_VERSION and installs a launcher
 # at /usr/local/bin/t3 that execs the self-contained runtime under /opt/t3.
+# The installer stages the unpacked version in a `mktemp -d` dir (mode 0700,
+# root-owned), so the runtime dir is unreadable to the non-root `t3` user the
+# entrypoint drops to. Open /opt/t3 up so that user can traverse and exec it.
 RUN curl -fsSL https://t3.codes/install.sh \
         | T3CODE_HOME=/opt/t3 T3CODE_INSTALL_BIN_DIR=/usr/local/bin \
           T3CODE_VERSION="${T3_VERSION}" sh \
-    && /usr/local/bin/t3 --version
+    && /usr/local/bin/t3 --version \
+    && chmod -R a+rX /opt/t3
 
 # OpenCode. Its postinstall sets up the matching platform binary, so allow it
 # to run (npm 11 blocks install scripts unless allowed).

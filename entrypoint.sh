@@ -8,6 +8,19 @@ T3_PORT="${T3CODE_PORT:-3773}"
 T3_WORKSPACE="${T3_WORKSPACE:-/workspace}"
 T3_HOME="${T3CODE_HOME:-/home/t3/.t3}"
 
+# The T3 server (and the Claude Code agent it launches) must never run as root.
+# Claude Code refuses `--dangerously-skip-permissions` when the process uid is 0,
+# and a PUID/PGID of 0 would remap the `t3` user to root below, so reject it
+# up front with a clear message instead of breaking silently at agent start.
+if [ "${PUID}" = "0" ] || [ "${PGID}" = "0" ]; then
+    echo "ERROR: PUID/PGID must be non-zero (got PUID=${PUID}, PGID=${PGID})." >&2
+    echo "       Running the T3 server as root breaks the Claude Code agent:" >&2
+    echo "       --dangerously-skip-permissions is refused when uid is 0." >&2
+    echo "       Set PUID/PGID to a non-root uid/gid (e.g. 1000) and make the" >&2
+    echo "       mounted volumes owned by that uid/gid." >&2
+    exit 1
+fi
+
 # Timezone
 if [ -n "${TZ:-}" ]; then
     ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime 2>/dev/null || true

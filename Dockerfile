@@ -133,7 +133,9 @@ RUN set -eux; \
 
 # Unprivileged user; remapped to PUID/PGID by the entrypoint at start.
 # node:26-bookworm already ships a `node` user/group at uid/gid 1000, so
-# reclaim those ids for `t3`.
+# reclaim those ids for `t3`. The entrypoint refuses PUID/PGID=0, so the
+# server (and every agent it spawns, including Claude Code) always runs as a
+# non-root uid/gid.
 RUN userdel -r node 2>/dev/null || true \
     && groupdel node 2>/dev/null || true \
     && groupadd -g 1000 t3 \

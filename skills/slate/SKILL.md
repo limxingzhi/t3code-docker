@@ -36,7 +36,7 @@ Filter `list_rows` to what was asked. Filters combine.
 
 ### Row text
 
-The first line of `text` is the title. The lines below it are the body. The list shows only the title, and the body stays hidden until the user opens the row.
+The first line of `text` is the title. The lines below it are the body. When there is a body, leave one blank line between it and the title. The list shows only the title, and the body stays hidden until the user opens the row.
 
 - **Title.** Keep it short and make it make sense on its own. Start a task with a verb and name the thing to act on. For a note, say what was learned or decided. No links, and no Markdown.
 - **Body.** Add the detail needed to act. Leave it out if the title says everything.
@@ -56,6 +56,7 @@ Example:
 
 ```
 Review and merge the Slate skill
+
 Lets agents in the t3code image add tasks and notes.
 
 https://github.com/owner/repo/pull/123
@@ -79,6 +80,7 @@ Example:
 
 ```
 Finish testing the Slate skill
+
 Decide whether to commit it.
 
 t3-thread://v2/<environment-id>/<thread-id>
